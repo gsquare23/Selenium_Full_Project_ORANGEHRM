@@ -99,7 +99,7 @@ public class BaseClass {
 		getDriver().manage().timeouts().implicitlyWait(Duration.ofSeconds(implicitWait));
 
 		// Maximize the browser
-		getDriver().manage().window().maximize();
+		//getDriver().manage().window().maximize();
 
 		// Navigate to URL
 		try {
