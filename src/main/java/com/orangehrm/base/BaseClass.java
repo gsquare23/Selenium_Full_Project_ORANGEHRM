@@ -2,6 +2,7 @@ package com.orangehrm.base;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.net.MalformedURLException;
 import java.time.Duration;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
@@ -10,8 +11,11 @@ import java.util.concurrent.locks.LockSupport;
 import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.BeforeSuite;
@@ -36,7 +40,8 @@ public class BaseClass {
 	public void loadConfig() throws IOException {
 		// load the configuration file
 		prop = new Properties();
-		FileInputStream fis = new FileInputStream(System.getProperty("user.dir")+ "/src/main/resources/config.properties");
+		FileInputStream fis = new FileInputStream(
+				System.getProperty("user.dir") + "/src/main/resources/config.properties");
 		prop.load(fis);
 		logger.info("Config.properties file loaded");
 
@@ -47,7 +52,7 @@ public class BaseClass {
 	@BeforeMethod
 	public synchronized void setup() throws IOException {
 		System.out.println("Setting up Webdriver for:" + this.getClass().getSimpleName());
-		launchBrowser();
+		launchBrowser("chrome");
 		configureBrowser();
 		staticWait(2);
 		logger.info("Webdriver intialized and Browser maximized");
@@ -69,27 +74,57 @@ public class BaseClass {
 
 	}
 
-	public synchronized void launchBrowser() {
-		// Initialize the WebDriver based on browser defined in confir.properties
-		String browser = prop.getProperty("browser");
+	private synchronized void launchBrowser(String browser) {
 
-		if (browser.equalsIgnoreCase("Chrome")) {
+		// String browser = prop.getProperty("browser");
+
+		if (browser.equalsIgnoreCase("chrome")) {
+
+			// Create ChromeOptions
+			ChromeOptions options = new ChromeOptions();
+			//options.addArguments("--headless"); // Run Chrome in headless mode
+			options.addArguments("--disable-gpu"); // Disable GPU for headless mode
+			// options.addArguments("--window-size=1920,1080"); // Set window size
+			options.addArguments("--disable-notifications"); // Disable browser notifications
+			options.addArguments("--no-sandbox"); // Required for some CI environments like Jenkins
+			options.addArguments("--disable-dev-shm-usage"); // Resolve issues in resource-limited environments
+
 			// driver = new ChromeDriver();
-			driver.set(new ChromeDriver());
+			driver.set(new ChromeDriver(options)); // New Changes as per Thread
 			ExtentManager.registerDriver(getDriver());
-			logger.info("Chrome Driver intialized");
+			logger.info("ChromeDriver Instance is created.");
 		} else if (browser.equalsIgnoreCase("firefox")) {
+
+			// Create FirefoxOptions
+			FirefoxOptions options = new FirefoxOptions();
+			options.addArguments("--headless"); // Run Firefox in headless mode
+			options.addArguments("--disable-gpu"); // Disable GPU rendering (useful for headless mode)
+			options.addArguments("--width=1920"); // Set browser width
+			options.addArguments("--height=1080"); // Set browser height
+			options.addArguments("--disable-notifications"); // Disable browser notifications
+			options.addArguments("--no-sandbox"); // Needed for CI/CD environments
+			options.addArguments("--disable-dev-shm-usage"); // Prevent crashes in low-resource environments
+
 			// driver = new FirefoxDriver();
-			driver.set(new FirefoxDriver());
+			driver.set(new FirefoxDriver(options)); // New Changes as per Thread
 			ExtentManager.registerDriver(getDriver());
-			logger.info("FirefoxDriver intialized");
+			logger.info("FirefoxDriver Instance is created.");
 		} else if (browser.equalsIgnoreCase("edge")) {
+
+			EdgeOptions options = new EdgeOptions();
+			options.addArguments("--headless"); // Run Edge in headless mode
+			options.addArguments("--disable-gpu"); // Disable GPU acceleration
+			options.addArguments("--window-size=1920,1080"); // Set window size
+			options.addArguments("--disable-notifications"); // Disable pop-up notifications
+			options.addArguments("--no-sandbox"); // Needed for CI/CD
+			options.addArguments("--disable-dev-shm-usage"); // Prevent resource-limited crashes
+
 			// driver = new EdgeDriver();
-			driver.set(new EdgeDriver());
+			driver.set(new EdgeDriver(options)); // New Changes as per Thread
 			ExtentManager.registerDriver(getDriver());
-			logger.info("EdgeDriver intialized");
+			logger.info("EdgeDriver Instance is created.");
 		} else {
-			throw new IllegalArgumentException("Browser Not Supported: " + browser);
+			throw new IllegalArgumentException("Browser Not Supported:" + browser);
 		}
 	}
 
@@ -99,7 +134,7 @@ public class BaseClass {
 		getDriver().manage().timeouts().implicitlyWait(Duration.ofSeconds(implicitWait));
 
 		// Maximize the browser
-		//getDriver().manage().window().maximize();
+		getDriver().manage().window().maximize();
 
 		// Navigate to URL
 		try {
